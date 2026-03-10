@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数字スイカゲーム - AI強化学習</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .controls {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .control-group {
+            display: inline-block;
+            margin-right: 20px;
+            margin-bottom: 10px;
+            vertical-align: top;
+        }
+
+        .control-group label {
+            display: block;
+            width: 120px;
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-right: 10px;
+            margin-bottom: 5px;
+            transition: all 0.2s ease;
+            font-weight: 500;
+        }
+
+        button:hover {
+            background: #45a049;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(76, 175, 80, 0.3);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        button.secondary {
+            background: #2196F3;
+        }
+
+        button.secondary:hover {
+            background: #1976D2;
+            box-shadow: 0 2px 8px rgba(33, 150, 243, 0.3);
+        }
+
+        button.danger {
+            background: #f44336;
+        }
+
+        button.danger:hover {
+            background: #d32f2f;
+            box-shadow: 0 2px 8px rgba(244, 67, 54, 0.3);
+        }
+
+        .game-area {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .game-container:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+        }
+
+        .game-info {
+            text-align: center;
+            margin-bottom: 12px;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        canvas {
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            background: #fafafa;
+            cursor: crosshair;
+        }
+
+        .stats {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .stat-item {
+            padding: 15px;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 8px;
+            text-align: center;
+            transition: transform 0.2s ease;
+        }
+
+        .stat-item:hover {
+            transform: translateY(-2px);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 8px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        input[type="number"], input[type="range"] {
+            padding: 8px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            transition: border-color 0.2s ease;
+        }
+
+        input[type="number"]:focus, input[type="range"]:focus {
+            outline: none;
+            border-color: #4CAF50;
+        }
+
+        .speed-display {
+            display: inline-block;
+            width: 40px;
+            text-align: center;
+            font-weight: bold;
+            color: #4CAF50;
+            font-size: 16px;
+        }
+
+        .learning-log-container {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            max-height: 400px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .log-header h3 {
+            margin: 0;
+            color: #333;
+            font-size: 18px;
+        }
+
+        .log-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .log-content {
+            flex: 1;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.4;
+            border: 1px solid #e0e0e0;
+        }
+
+        .log-entry {
+            margin-bottom: 10px;
+            padding: 8px;
+            background: white;
+            border-radius: 4px;
+            border-left: 3px solid #4CAF50;
+        }
+
+        .log-entry.error {
+            border-left-color: #f44336;
+            background: #ffebee;
+        }
+
+        .log-entry.warning {
+            border-left-color: #ff9800;
+            background: #fff3e0;
+        }
+
+        .log-entry.strategy {
+            border-left-color: #2196F3;
+            background: #e3f2fd;
+        }
+
+        .ai-log-section {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 6px;
+        }
+
+        .strategy-list {
+            margin-top: 8px;
+            padding-left: 20px;
+        }
+
+        .strategy-list li {
+            margin-bottom: 4px;
+            color: #2196F3;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>数字スイカゲーム - AI強化学習</h1>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label>AIの数:</label>
+                <input type="number" id="aiCount" min="1" max="100" value="4">
+            </div>
+            <div class="control-group">
+                <label>学習速度:</label>
+                <input type="range" id="speedSlider" min="1" max="100" value="1">
+                <span class="speed-display" id="speedDisplay">1x</span>
+            </div>
+            <div class="control-group">
+                <button id="startBtn">学習開始</button>
+                <button id="stopBtn" class="danger">停止</button>
+                <button id="saveBtn" class="secondary">保存</button>
+                <button id="loadBtn" class="secondary">読み込み</button>
+            </div>
+            <div class="control-group">
+                <button id="manualBtn" class="secondary">手動プレイ</button>
+                <button id="autoSaveBtn">自動保存: OFF</button>
+                <button id="exportBestBtn" class="secondary">最適AI出力</button>
+            </div>
+        </div>
+
+        <div class="game-area" id="gameArea">
+            <!-- ゲームキャンバスが動的に追加される -->
+        </div>
+
+        <div class="stats">
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-label">総ゲーム数</div>
+                    <div class="stat-value" id="totalGames">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">平均スコア</div>
+                    <div class="stat-value" id="avgScore">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">最高スコア</div>
+                    <div class="stat-value" id="highScore">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">学習世代</div>
+                    <div class="stat-value" id="generation">0</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Learning Log Display -->
+        <div class="learning-log-container">
+            <div class="log-header">
+                <h3>AI学習ログ</h3>
+                <div class="log-controls">
+                    <button id="clearLogBtn" class="secondary">ログクリア</button>
+                    <button id="toggleLogBtn" class="secondary">表示/非表示</button>
+                </div>
+            </div>
+            <div class="log-content" id="learningLog">
+                <div class="log-entry">学習を開始するとここにログが表示されます...</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+    <script src="ai-player.js"></script>
+    <script src="main.js"></script>
+</body>
+</html>
